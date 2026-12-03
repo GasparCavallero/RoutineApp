@@ -58,6 +58,7 @@ export function RoutineScreen() {
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
+			title: routineName,
 			headerBackground: () => (
 				<Animated.View
 					style={{
