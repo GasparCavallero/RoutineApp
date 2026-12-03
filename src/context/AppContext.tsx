@@ -1,4 +1,4 @@
-import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	adjustExerciseWeight,
 	createExercise,
@@ -63,16 +63,20 @@ export function AppProvider({ children }: PropsWithChildren) {
 	const [exercises, setExercises] = useState<Exercise[]>([]);
 	const [history, setHistory] = useState<HistoryEntry[]>([]);
 	const [progress, setProgress] = useState<ProgressPoint[]>([]);
+	const exerciseLoadRequest = useRef(0);
 
 	const loadRoutines = async () => {
 		const data = await getRoutines();
 		setRoutines(data);
 	};
 
-	const loadExercises = async (routineId: number) => {
+	const loadExercises = useCallback(async (routineId: number) => {
+		const requestId = ++exerciseLoadRequest.current;
 		const data = await getExercisesByRoutine(routineId);
-		setExercises(data);
-	};
+		if (requestId === exerciseLoadRequest.current) {
+			setExercises(data);
+		}
+	}, []);
 
 	const loadHistory = useCallback(async () => {
 		const data = await getHistory();

@@ -1,5 +1,6 @@
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from 'expo-router/react-navigation';
 import { useCallback, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { Stack } from 'expo-router';
 import { Alert, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist'; 
 import { Button } from '../components/Button';
@@ -30,11 +31,15 @@ export function RoutineScreen() {
 	const scrollY = useRef(new Animated.Value(0)).current;
 	const SCROLL_THRESHOLD = 10;
 
-	const headerBg = scrollY.interpolate({
-		inputRange: [0, SCROLL_THRESHOLD],
-		outputRange: ['transparent', theme.surface],
-		extrapolate: 'clamp',
-	});
+	const headerBg = useMemo(
+		() =>
+			scrollY.interpolate({
+				inputRange: [0, SCROLL_THRESHOLD],
+				outputRange: ['transparent', theme.surface],
+				extrapolate: 'clamp',
+			}),
+		[scrollY, theme.surface],
+	);
 
 	const headerHeight = useHeaderHeight();
 	const insets = useSafeAreaInsets();
@@ -58,7 +63,6 @@ export function RoutineScreen() {
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
-			title: routineName,
 			headerBackground: () => (
 				<Animated.View
 					style={{
@@ -156,7 +160,10 @@ const handleEditWeight = async () => {
 	setEditWeightValue('');
 };
 
-	const sortedExercises = useMemo(() => [...exercises].sort((a, b) => a.order - b.order), [exercises]);
+	const sortedExercises = useMemo(
+		() => exercises.filter((exercise) => exercise.routine_id === routineId).sort((a, b) => a.order - b.order),
+		[exercises, routineId],
+	);
 	const flatListRef = useRef<any>(null);
 
 	const renderItem = (params: RenderItemParams<ExerciseRow>) => {
@@ -200,8 +207,10 @@ const handleEditWeight = async () => {
 	};
 
 	return (
+		<>
+		<Stack.Screen options={{ title: routineName }} />
 		<View style={[
-			styles.container, { 
+			styles.container, {
 					backgroundColor: theme.background,
 				}]}>
 			<Modal visible={showAddModal} animationType="slide" transparent onRequestClose={() => setShowAddModal(false)}>
@@ -317,6 +326,7 @@ const handleEditWeight = async () => {
 				</View>
 			) : (
 				<DraggableFlatList
+					key={routineId}
 					ref={flatListRef}
 					data={sortedExercises}
 					keyExtractor={(item) => String(item.id)}
@@ -346,6 +356,7 @@ const handleEditWeight = async () => {
 				/>
 			)}
 		</View>
+		</>
 	);
 }
 
